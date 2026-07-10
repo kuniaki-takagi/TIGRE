@@ -21,7 +21,7 @@ def filtering(proj, geo, angles, parker, verbose=False):
 
     d=1
     filt=filter(geo.filter,ramp_kernel[0],filt_len,d,verbose=verbose)
-    if geo.filter!='hilbert':
+    if geo.filter=='hilbert':
         filt_dtype=np.complex64
     else:
         filt_dtype=np.float32
@@ -32,38 +32,27 @@ def filtering(proj, geo, angles, parker, verbose=False):
 
     #filter 2 projection at a time packing in to complex container
     fproj=np.empty((geo.nDetector[0],filt_len),dtype=np.complex64)
-    if geo.filter!='hilbert':
-        for i in range(0,angles.shape[0]-1,2):
-            fproj.fill(0)
-            fproj.real[:,padding:padding+geo.nDetector[1]]=proj[i]
-            fproj.imag[:,padding:padding+geo.nDetector[1]]=proj[i+1]
+    for i in range(0,angles.shape[0]-1,2):
+        fproj.fill(0)
+        fproj.real[:,padding:padding+geo.nDetector[1]]=proj[i]
+        fproj.imag[:,padding:padding+geo.nDetector[1]]=proj[i+1]
 
-            fproj=fft(fproj,axis=1)
-            fproj=fproj*filt
-            fproj=ifft(fproj,axis=1)
+        fproj=fft(fproj,axis=1)
+        fproj=fproj*filt
+        fproj=ifft(fproj,axis=1)
 
-            proj[i]=fproj.real[:,padding:padding+geo.nDetector[1]] * scale_factor
-            proj[i+1]=fproj.imag[:,padding:padding+geo.nDetector[1]] * scale_factor
+        proj[i]=fproj.real[:,padding:padding+geo.nDetector[1]] * scale_factor
+        proj[i+1]=fproj.imag[:,padding:padding+geo.nDetector[1]] * scale_factor
 
-        #if odd number of projections filter last solo
-        if angles.shape[0] % 2:
-            fproj.fill(0)
-            fproj.real[:,padding:padding+geo.nDetector[1]]=proj[angles.shape[0]-1]
+    #if odd number of projections filter last solo
+    if angles.shape[0] % 2:
+        fproj.fill(0)
+        fproj.real[:,padding:padding+geo.nDetector[1]]=proj[angles.shape[0]-1]
 
-            fproj=fft(fproj,axis=1)
-            fproj=fproj*filt
-            fproj=np.real(ifft(fproj,axis=1))     
-            proj[angles.shape[0]-1]=fproj[:,padding:padding+geo.nDetector[1]] * scale_factor
-    else:
-        for i in range(0,angles.shape[0]-1):
-            fproj.fill(0)
-            fproj[:,padding:padding+geo.nDetector[1]]=proj[i]
-
-            fproj=fft(fproj,axis=1)
-            fproj=fproj*filt
-            fproj=ifft(fproj,axis=1)
-
-            proj[i]=np.abs(fproj[:,padding:padding+geo.nDetector[1]]) * scale_factor
+        fproj=fft(fproj,axis=1)
+        fproj=fproj*filt
+        fproj=np.real(ifft(fproj,axis=1))     
+        proj[angles.shape[0]-1]=fproj[:,padding:padding+geo.nDetector[1]] * scale_factor
 
     return proj
 
@@ -96,7 +85,7 @@ def filter(filter, kernel, order, d, verbose=False):
         filt[1:] *= (1 + np.cos(w[1:] / d)) / 2
     elif filter == "hilbert":
         filt = filt.astype(np.complex64)
-        filt[1:] = 1 / (2 * np.pi * 1j * np.sign(w[1:])) # Hilbert transform
+        filt[1:] = 1 / (np.pi * 1j * np.sign(w[1:])) # Hilbert transform
     else:
         raise ValueError("filter not recognized: " + str(filter))
 
